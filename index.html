@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>세차 루틴</title>
+<title>세차</title>
 <!-- PWA -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#f4f8fd">
@@ -115,7 +115,7 @@ nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;st
 </head>
 <body>
 <main>
-  <h1 id="title">세차 루틴</h1>
+  <h1 id="title">세차</h1>
   <div class="muted" id="status" role="status">불러오는 중…</div>
   <div class="banner" id="banner" role="alert"></div>
   <div id="view"></div>
@@ -1158,7 +1158,7 @@ function navButton([k,[t]]){
 }
 function render(){
   $('#nav').replaceChildren(...(locked?[]:Object.entries(tabs).map(navButton)));
-  $('#title').textContent=locked||tab==='home'?'세차 루틴':tab==='data'?'백업·복원':tabs[tab][0];
+  $('#title').textContent=locked||tab==='home'?'세차':tab==='data'?'백업·복원':tabs[tab][0];
   renderBanner();
   const screen=locked?lockedScreen:tab==='data'?()=>[back('더보기',()=>{tab='more';sub=null}),...dataScreen()]:tabs[tab]&&tabs[tab][1];
   $('#view').replaceChildren(...(ready?screen().flat(2).filter(Boolean):[]));

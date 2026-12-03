@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "세차 루틴",
-  "short_name": "세차 루틴",
+  "name": "세차",
+  "short_name": "세차",
   "description": "개인용 세차 주기·루틴·용품 관리",
   "lang": "ko",
   "start_url": "./",
