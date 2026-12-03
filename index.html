@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>세차 루틴</title>
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f4f8fd">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{color-scheme:light;--bg:#f4f8fd;--card:#fff;--ink:#131c28;--sub:#617286;--line:#e2ebf5;--acc:#1a73e0;--accInk:#fff;--soft:#e8f2fe;--bad:#c93a2f;--warn:#a96300;--ok:#17804d}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d131a;--card:#17202b;--ink:#e9eff6;--sub:#94a6b9;--line:#273445;--acc:#5aa9ff;--accInk:#06121f;--soft:#17304d;--bad:#ff7a6e;--warn:#f0ae4a;--ok:#4fcf8e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d131a;--card:#17202b;--ink:#e9eff6;--sub:#94a6b9;--line:#273445;--acc:#5aa9ff;--accInk:#06121f;--soft:#17304d;--bad:#ff7a6e;--warn:#f0ae4a;--ok:#4fcf8e}
+:root[data-theme="light"]{color-scheme:light;--bg:#f4f8fd;--card:#fff;--ink:#131c28;--sub:#617286;--line:#e2ebf5;--acc:#1a73e0;--accInk:#fff;--soft:#e8f2fe;--bad:#c93a2f;--warn:#a96300;--ok:#17804d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px 16px 96px}
+h1{font-size:21px;margin:4px 0}h2{font-size:14px;color:var(--sub);margin:20px 0 8px}
+.muted{color:var(--sub);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.row{display:flex;align-items:center;gap:10px}.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit}
+button{white-space:nowrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:40px}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:600}
+button.del{color:var(--bad)}
+button:disabled{opacity:.45;cursor:default}
+select{font:inherit;color:inherit}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;width:100%;min-width:0}
+label{display:block;font-size:12px;color:var(--sub)}
+.bad{color:var(--bad)}.warn{color:var(--warn)}.ok{color:var(--ok)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:150px;padding:8px 2px;white-space:nowrap;border:0;background:none;color:var(--sub)}
+nav button[aria-current="true"]{color:var(--acc);font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal button{padding:4px 0;min-height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.cal button.today{border-color:var(--acc);font-weight:700}
+.cal button.sel{background:var(--acc);color:var(--accInk)}
+.dots{display:flex;gap:3px;height:6px}.dot{width:6px;height:6px;border-radius:50%}
+.dot.p{background:var(--warn)}.dot.d{background:var(--ok)}.dot.e{background:var(--acc)}.dot.m{background:var(--bad)}
+.cal button.sel .dot.e{background:var(--accInk)}
+.step{display:flex;gap:12px;align-items:center;cursor:pointer;color:var(--ink);font-size:15px}
+.step input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--acc)}
+.step.on span{text-decoration:line-through;color:var(--sub)}
+ textarea{resize:vertical;min-height:60px;width:100%}
+select{min-height:40px;width:100%;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:1px 8px;margin:4px 4px 0 0;color:var(--sub)}
+button.tag{min-height:32px}
+.step .num{color:var(--sub);font-size:13px;min-width:16px}
+@media(min-width:640px){main{max-width:900px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:start}}
+label input,label select,label textarea{font-size:15px;color:var(--ink)}
+[hidden]{display:none!important}
+.subs{margin:8px 0 0 14px;border-left:2px solid var(--line);padding-left:10px}
+.subs .step{padding:6px 0;font-size:14px}
+.row>b{white-space:nowrap}.chips button,.tools button,button.tag{white-space:normal}
+.sub{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.checks{display:flex;flex-wrap:wrap;gap:18px;margin:6px 0 10px}
+.banner{border:2px solid var(--bad);background:var(--card);border-radius:14px;padding:10px 14px;margin:10px 0}
+.banner:empty{display:none}
+textarea.mono{font:12px/1.4 ui-monospace,monospace;min-height:120px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+progress{width:100%;accent-color:var(--acc)}
+.moved{outline:2px solid var(--acc);outline-offset:1px;border-radius:10px;background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+.card.moved{border-radius:14px}.chips button.moved{outline-offset:2px}
+.cyc{margin-top:8px}.cyc .muted{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.cells{display:flex;gap:2px;height:10px;margin-top:3px}
+.cells i{flex:1;min-width:0;background:var(--line);border-radius:2px}
+.cells i.on{background:var(--acc)}.cells.warn i.on{background:var(--warn)}.cells.bad i.on{background:var(--bad)}
+.cells.long{gap:0;border-radius:5px;overflow:hidden;background:var(--line)}
+.cells.long i{flex:none;border-radius:0}
+/* v3 화면 */
+h1{font-size:25px;font-weight:800;letter-spacing:-.5px;margin:6px 0 0}
+h2{font-size:15px;color:var(--ink);font-weight:700;margin:22px 0 10px}
+.card{border-radius:18px;padding:14px 16px;margin-bottom:10px;box-shadow:0 1px 3px rgba(30,80,140,.05)}
+button{border-radius:12px}
+button.pri{font-weight:700}
+button.big{width:100%;min-height:52px;font-size:16px;border-radius:16px}
+button.soft{background:var(--soft);border-color:transparent;color:var(--acc);font-weight:700}
+input,select,textarea{border-radius:12px}
+.chips button{border-radius:99px;padding:6px 14px}
+.hero{background:var(--soft);border-color:transparent;border-radius:24px;padding:18px}
+.hero .cells i:not(.on),.hero .cells.long{background:var(--card)}
+.hero .cells.long i.on{background:var(--acc)}.hero .cells.long.warn i.on{background:var(--warn)}.hero .cells.long.bad i.on{background:var(--bad)}
+.pill{display:inline-block;background:var(--card);color:var(--acc);border-radius:99px;padding:3px 12px;font-size:12px;font-weight:700}
+.name{font-size:20px;font-weight:800;margin-top:10px;overflow-wrap:anywhere}
+.dday{font-size:32px;font-weight:800;line-height:1.2;margin:4px 0}
+.hero button.big{margin-top:14px}
+.sticky{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));background:var(--bg);padding:8px 0;display:flex;gap:8px;z-index:2}
+.sticky .pri{flex:1;min-height:50px}
+.back{border:0;background:none;color:var(--acc);padding:6px 0;font-weight:700;margin-top:6px}
+.end{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.stephead button{padding:6px 10px}.stephead .tools{margin:0;flex-wrap:nowrap}
+.level{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.level i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.level.low i{background:var(--bad)}
+.searching [data-mv]{display:none}
+.menu{display:flex;align-items:center;gap:12px;width:100%;text-align:left;white-space:normal;border-radius:18px;padding:16px;margin-bottom:10px}
+.menu span{display:block}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stats .card{margin:0}
+.stats b{display:block;font-size:24px}
+.months{display:flex;align-items:flex-end;gap:10px;height:130px}
+.months div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:var(--sub)}
+.months i{display:block;width:100%;max-width:34px;background:var(--acc);border-radius:8px 8px 3px 3px;min-height:3px}
+nav{padding-top:8px}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;min-height:50px}
+nav button b{display:grid;place-items:center;width:52px;height:28px;border-radius:99px}
+nav button[aria-current="true"] b{background:var(--soft)}
+nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">세차 루틴</h1>
+  <div class="muted" id="status" role="status">불러오는 중…</div>
+  <div class="banner" id="banner" role="alert"></div>
+  <div id="view"></div>
+</main>
+<nav id="nav"></nav>
+<script>
+/* 화면 모드: 이 기기에만 저장 (세차 데이터와 별도). auto면 기기·Claude 설정을 따름 */
+const THEMEKEY='carwash-theme',THEMES={auto:'자동',light:'밝게',dark:'어둡게'},rootEl=document.documentElement;
+let theme='auto',hostTheme=rootEl.getAttribute('data-theme');
+try{const t=localStorage.getItem(THEMEKEY);if(t==='light'||t==='dark')theme=t}catch{}
+function applyTheme(){const want=theme==='auto'?hostTheme:theme;if(want)rootEl.setAttribute('data-theme',want);else rootEl.removeAttribute('data-theme')}
+new MutationObserver(()=>{const v=rootEl.getAttribute('data-theme');if(theme==='auto')hostTheme=v;else if(v!==theme){hostTheme=v;applyTheme()}}).observe(rootEl,{attributes:true,attributeFilter:['data-theme']});
+if(theme!=='auto')applyTheme();
+function setTheme(t){theme=t;try{localStorage.setItem(THEMEKEY,t)}catch{}applyTheme()}
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const num=s=>{const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const add=(s,n)=>new Date((num(s)+n)*864e5).toISOString().slice(0,10);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fmt=s=>{const [y,m,d]=s.split('-').map(Number);return m+'월 '+d+'일 ('+'일월화수목금토'[new Date(y,m-1,d).getDay()]+')'};
+
+const VERSION=2;
+/* 달력에 실제로 있는 YYYY-MM-DD 인지 (2026-02-31 같은 값은 거부) */
+const isDay=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(Date.parse(v))&&new Date(Date.parse(v)).toISOString().slice(0,10)===v;
+const isSeq=v=>Number.isSafeInteger(v)&&v>=0;
+let fixes=[];
+const OLD_STEPS=['차체 열 식히기','휠·타이어 세정','고압수 예비 세척','스노우폼 뿌리기','투버킷 미트질 (위에서 아래로)','깨끗이 헹구기','드라잉 타월로 물기 제거','도어 틈·사이드미러 물기 닦기','물왁스·타이어 광택','실내 청소와 유리 닦기'];
+const mkStep=text=>({id:uid(),text,done:false,pids:[],subs:[]});
+const mkCourse=(name,list)=>({id:uid(),name,last:undefined,next:null,steps:list.map(mkStep)});
+function seedCourses(){return [
+  mkCourse('기본세차',['고압수','휠, 타이어','프리워시','버킷 카샴푸','왁스 코팅']),
+  mkCourse('유막',['고압수','휠, 타이어','유막제거','프리워시','버킷 카샴푸','드라잉','발수코팅'])]}
+/* 처음 만드는 두 루틴을 이름이 맞는 주기 항목과 연결 */
+function linkSeeds(d){
+  const want=[['기본 손세차','휠·타이어'],['기본 손세차','휠·타이어','유막 제거']];
+  want.forEach((w,i)=>d.courses[i].links=d.routines.filter(r=>w.some(k=>r.name.startsWith(k))).map(r=>r.id));
+  return d;
+}
+const allItems=c=>c.steps.flatMap(s=>[s,...(s.subs||[])]);
+/* 예전의 '함께 완료' 체크를 루틴 안의 단계로 옮김. 맞는 단계가 없으면 새 단계로 추가 */
+function convert(d){
+  const match=[['기본 손세차',/카샴푸|미트|손세차/],['휠·타이어',/휠/],['유막',/유막\s*제거/],['왁스',/왁스/],['철분',/철분/],['실내',/실내/],['유리',/유리/]];
+  for(const c of d.courses){
+    for(const rid of c.links||[]){
+      const r=d.routines.find(x=>x.id===rid);
+      if(!r||allItems(c).some(x=>x.rid===rid))continue;
+      const m=match.find(([k])=>r.name.startsWith(k));
+      const hit=m&&allItems(c).find(x=>!x.rid&&m[1].test(x.text));
+      if(hit)hit.rid=rid;else c.steps.push({...mkStep(r.name),rid});
+    }
+    delete c.links;
+    if(c.last===undefined){c.last=d.log.filter(l=>l.cid===c.id).map(l=>l.date).sort().pop()||null;c.next=null}
+  }
+  return d;
+}
+/* 루틴의 모든 단계·세부항목은 주기 항목에 연결. 연결이 없으면 같은 이름의 항목을 쓰고, 없으면 상시 항목으로 만듦 */
+function ensureLinks(d){
+  const ids=new Set(d.routines.map(r=>r.id));
+  for(const c of d.courses)for(const x of allItems(c)){
+    if(x.rid&&ids.has(x.rid))continue;
+    const name=x.text.trim()||'이름 없는 항목';
+    let r=d.routines.find(r=>r.name.trim()===name);
+    if(!r){let id='a_'+x.id;while(ids.has(id))id+='_';r={id,name,days:14,always:true,last:null};d.routines.push(r);ids.add(id)}
+    x.rid=r.id;
+  }
+  return d;
+}
+function defaults(){
+  const r=(name,days)=>({id:uid(),name,days,last:null});
+  return ensureLinks(convert(linkSeeds({
+    routines:[r('기본 손세차 (프리워시·폼·드라잉)',14),r('휠·타이어 세정과 광택',14),r('실내 청소 (진공·대시보드)',14),r('유리 안팎 닦기',14),r('겨울철 하부 세차 (염화칼슘 제거)',14),r('물왁스·퀵 디테일러',30),r('철분 제거',90),r('왁스·실런트 코팅',90),r('유막 제거·발수 코팅',90),r('가죽 시트 클리너·컨디셔너',90),r('에어컨 필터 교체',180)],
+    courses:seedCourses(),products:[],events:[],log:[],version:VERSION,seq:0
+  })));
+}
+/* 이전 버전 데이터를 그대로 살리면서 새 항목을 채움 */
+function upgrade(d){
+  d=JSON.parse(JSON.stringify(d));
+  if(d.version>VERSION)throw new Error('newer');
+  if(!Array.isArray(d.courses)){
+    d.courses=seedCourses();linkSeeds(d);
+    const old=(d.steps||[]).map(s=>s.text);
+    if(old.length&&old.join('|')!==OLD_STEPS.join('|'))d.courses.push(mkCourse('이전 세차 순서',old));
+  }
+  delete d.steps;
+  if(!Array.isArray(d.products))d.products=[];
+  if(!Array.isArray(d.events))d.events=[];
+  for(const c of d.courses)for(const s of c.steps){if(!Array.isArray(s.pids))s.pids=[];if(!Array.isArray(s.subs))s.subs=[];for(const x of s.subs)if(!Array.isArray(x.pids))x.pids=[]}
+  for(const p of d.products)if(p.dil===undefined){
+    const m=/^\s*(?:희석비?\s*)?(\d+\s*:\s*\d+(?:\s*~\s*\d+)?)\s*$/.exec(p.memo||'');
+    p.dil=!!m;p.ratio=m?m[1]:'';if(m)p.memo='';p.direct=false;
+  }
+  return ensureLinks(migrate(repair(convert(d))));
+}
+/* 부가 필드가 잘못된 경우의 보정. 날짜·기록 자체는 지우지 않는다 */
+function repair(d){
+  const fix=t=>fixes.push(t),ids=new Set();
+  for(const l of d.log){
+    if(l.seq!==undefined&&!isSeq(l.seq)){delete l.seq;fix('기록 순번')}
+    if(ids.has(l.id)){l.id=uid();fix('중복 기록 ID')}
+    ids.add(l.id);
+  }
+  for(const l of d.log)if(l.group!==undefined&&l.group!==null&&!ids.has(l.group)){delete l.group;fix('연결이 끊긴 하위 기록')}
+  for(const c of d.courses)if(c.own!==undefined&&!(Number.isInteger(c.own)&&c.own>=1&&c.own<=3650)){delete c.own;fix('루틴 직접 주기')}
+  for(const x of [...d.routines,...d.courses]){
+    const m=x.manual,a=x.archived;
+    if(m!==undefined){
+      if(!m||typeof m!=='object'||!(m.date===null||isDay(m.date))){delete x.manual;fix('직접 입력 날짜 정보')}
+      else if(!isSeq(m.seq)){m.seq=0;fix('직접 입력 순번')}
+    }
+    if(a!==undefined&&(!a||!isDay(a.date)||!isSeq(a.seq))){delete x.archived;fix('보관 날짜 정보')}
+    if(x.nextSeq!==undefined&&!isSeq(x.nextSeq)){delete x.nextSeq;fix('미룸 순번')}
+  }
+  return d;
+}
+/* 버전 2: 기록에 순번(seq), 직접 입력한 마지막 실행일(manual)을 분리. 저장돼 있던 last/next 값은 바꾸지 않는다 */
+function migrate(d){
+  const old=!(d.version>=2);
+  const used=[...d.log,...d.routines,...d.courses].flatMap(x=>[x.seq,x.nextSeq,x.manual&&x.manual.seq,x.archived&&x.archived.seq]);
+  d.seq=used.reduce((m,v)=>isSeq(v)&&v>m?v:m,isSeq(d.seq)?d.seq:0);
+  for(let i=d.log.length-1;i>=0;i--)if(!Number.isFinite(d.log[i].seq))d.log[i].seq=++d.seq;
+  if(old)for(const x of [...d.routines,...d.courses]){
+    if(x.manual!==undefined)continue;
+    const key=Array.isArray(x.steps)?'cid':'rid',mine=d.log.filter(l=>l[key]===x.id),last=x.last||null;
+    const max=mine.map(l=>l.date).sort().pop()||null;
+    if(!mine.length){if(last)x.manual={date:last,seq:0}}
+    else if(last!==max)x.manual={date:last,seq:last&&last>max?0:++d.seq};
+    else{const first=mine.reduce((a,b)=>a.seq<b.seq?a:b);if(first.prev&&first.prev<=last&&!mine.some(l=>l.date===first.prev))x.manual={date:first.prev,seq:0}}
+  }
+  /* 저장된 마지막 실행일이 기록 계산과 다르면, 화면에 보이던 값을 직접 입력값으로 보존 */
+  if(!old)for(const x of [...d.routines,...d.courses])if(lastOf(d,x)!==(x.last||null)){x.manual={date:x.last||null,seq:++d.seq};fix1('마지막 실행일 기준')}
+  d.version=VERSION;
+  return d;
+}
+/* 읽어 온 데이터가 앱이 다룰 수 있는 모양인지 검사. 문제가 있으면 설명 문자열 */
+function problem(d){
+  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+  const day=isDay;
+  const opt=v=>v==null||v===''||day(v);
+  const str=v=>typeof v==='string';
+  const list=(v,ok)=>Array.isArray(v)&&v.every(x=>obj(x)&&ok(x));
+  const strs=v=>v===undefined||(Array.isArray(v)&&v.every(str));
+  const step=x=>str(x.id)&&str(x.text)&&strs(x.pids);
+  if(!obj(d))return '데이터가 객체 형식이 아닙니다';
+  if(d.version!==undefined&&!Number.isInteger(d.version))return '버전 값이 잘못되었습니다';
+  if(d.version>VERSION)return '더 새로운 버전의 앱에서 만든 데이터입니다';
+  if(!list(d.routines,r=>str(r.id)&&str(r.name)&&Number.isFinite(r.days)&&r.days>=1&&opt(r.last)&&opt(r.next)))return '주기 항목(routines)이 잘못되었습니다';
+  if(d.courses===undefined){if(!list(d.steps,x=>str(x.text)))return '루틴(courses) 정보가 없습니다'}
+  else if(!list(d.courses,c=>str(c.id)&&str(c.name)&&opt(c.last)&&opt(c.next)&&list(c.steps,x=>step(x)&&(x.subs===undefined||list(x.subs,step)))))return '커스텀 루틴(courses)이 잘못되었습니다';
+  if(d.products!==undefined&&!list(d.products,p=>str(p.id)&&str(p.name)))return '용품(products)이 잘못되었습니다';
+  if(d.events!==undefined&&!list(d.events,e=>str(e.id)&&str(e.title)&&day(e.date)))return '일정(events)이 잘못되었습니다';
+  if(!list(d.log,l=>str(l.id)&&str(l.name)&&day(l.date)&&opt(l.prev)&&opt(l.prevNext)&&strs(l.eids)))return '완료 기록(log)이 잘못되었습니다';
+  return '';
+}
+function fix1(t){fixes.push(t)}
+function load(d){
+  const why=problem(d);if(why)return {why};
+  fixes=[];
+  try{const data=upgrade(d);return {data,fixes:[...fixes]}}catch(e){return {why:'데이터 변환에 실패했습니다'}}
+}
+
+let state=defaults(),ready=false,tab='home',month=today().slice(0,7),sel=today(),confirmId=null,courseId=null,editing=false,productId=null,filter='전체',panel=null,form=null,calView='list',inCourse=false,openStep=null,addStep=false,addProduct=false,query='',sub=null,showAll=false,histFilter='전체',histCount=30;
+let docRef=null,dirty=false,saving=false,timer=null;
+let base=null,missed=false,conflict=null,locked=null,saveError=null,tries=0,pendingKey=null,recovery=null,incoming=null,textOut=null,dataMsg='',pasted='';
+const KEY='carwash-v1';
+const SAFE={before:'carwash-v1-before-import',old:'carwash-v1-pre-v2',bad:'carwash-v1-corrupt',repair:'carwash-v1-pre-repair',other:'carwash-v1-conflict'};
+const LIMIT=262144;
+
+function note(t){$('#status').textContent=t}
+const bytes=t=>new Blob([t]).size;
+const stored=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const stash=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+const drop=k=>{try{localStorage.removeItem(k)}catch(e){}};
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
+
+/* 읽은 데이터를 쓸 수 없을 때: 기본값으로 바꾸지 않고 저장을 막는다 */
+function lock(why,raw){locked={why,raw};ready=true;dirty=false;clearTimeout(timer);note('저장된 데이터를 보호하기 위해 저장을 멈췄습니다');render()}
+function accept(obj,raw){
+  const r=load(obj);
+  if(r.why){lock(r.why,raw);return false}
+  if(!(obj.version>=VERSION)&&stored(SAFE.old)===null)stash(SAFE.old,raw);
+  if(r.fixes.length){
+    if(!stash(SAFE.repair,raw)){lock('보정 전 원본 사본을 만들 수 없습니다',raw);return false}
+    dataMsg='저장 데이터의 '+r.fixes.length+'곳을 보정했습니다. 원본은 백업 화면의 안전 사본에 있습니다.';
+  }
+  state=r.data;locked=null;return true;
+}
+function save(){
+  if(locked||!ready)return;
+  dirty=true;
+  if(!docRef)return saveLocal();
+  if(!recovery)stash(pendingKey,JSON.stringify(state));
+  if(conflict)return renderBanner();
+  note('저장 중…');clearTimeout(timer);timer=setTimeout(flush,400);
+}
+function saveLocal(){
+  clearTimeout(timer);
+  try{localStorage.setItem(KEY,JSON.stringify(state));dirty=false;saveError=null;tries=0;note(fmt(today())+' · 이 브라우저에 저장됨')}
+  catch(e){failed({code:'local'})}
+  renderBanner();
+}
+function failed(e){
+  dirty=true;
+  const code=e&&e.code||'unavailable';
+  const stop=['invalid_argument','quota_exceeded','revoked','not_granted','capability_disabled','capability_removed','transform_error','too_big'].includes(code);
+  const wait=[2,5,15,30,60][Math.min(tries++,4)];
+  saveError={code,stop,wait};
+  note('⚠ 저장 실패');clearTimeout(timer);
+  if(!stop)timer=setTimeout(()=>docRef?flush():saveLocal(),wait*1000);
+  renderBanner();
+}
+async function flush(){
+  if(!docRef||saving||!dirty||locked||conflict)return;
+  clearTimeout(timer);saving=true;dirty=false;
+  try{
+    const text=JSON.stringify(state);
+    if(bytes(text)>LIMIT)throw {code:'too_big'};
+    /* 저장 직전에 계정의 현재 내용을 확인: 그사이 다른 기기가 바꿨으면 덮어쓰지 않는다 */
+    const cur=await docRef.get();
+    if(!cur.metadata.fromCache){
+      const k=cur.exists?canon(cur.data()):null;
+      if(k!==base&&k!==canon(JSON.parse(text))){
+        saving=false;dirty=true;saveError=null;conflict={key:k,raw:cur.exists?JSON.stringify(cur.data()):null};
+        note('⚠ 다른 기기의 변경이 있어 저장을 멈췄습니다');return renderBanner();
+      }
+    }
+    await docRef.set(JSON.parse(text));
+    base=canon(JSON.parse(text));
+  }catch(e){saving=false;return failed(e)}
+  saving=false;saveError=null;tries=0;renderBanner();
+  if(dirty)return flush();
+  if(!recovery)drop(pendingKey);
+  note(fmt(today())+' · 저장됨');
+  if(missed)return pull();
+}
+const typing=()=>document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!/checkbox|radio/.test(document.activeElement.type);
+/* 저장 중이라 건너뛴 원격 변경을 다시 읽어 온다 */
+async function pull(){
+  missed=false;
+  try{
+    const cur=await docRef.get();
+    if(dirty||saving){missed=true;return}
+    if(!cur.exists||cur.metadata.fromCache)return;
+    const k=canon(cur.data());if(k===base)return;
+    base=k;if(accept(cur.data(),JSON.stringify(cur.data()))&&!typing())render();
+  }catch(e){missed=true}
+}
+function useRemote(){
+  if(!stash(SAFE.other,JSON.stringify(state))){dataMsg='이 기기 내용의 사본을 만들 수 없어 중단했습니다. 먼저 백업해 주세요.';return render()}
+  const raw=conflict.raw;base=conflict.key;conflict=null;dirty=false;recovery=null;drop(pendingKey);
+  if(accept(JSON.parse(raw),raw)){note(fmt(today())+' · 저장됨');render()}
+  if(missed)pull();
+}
+function useMine(){
+  if(conflict.raw!==null&&!stash(SAFE.other,conflict.raw)){dataMsg='다른 기기 내용의 사본을 만들 수 없어 중단했습니다.';return render()}
+  base=conflict.key;conflict=null;dirty=true;render();flush();
+}
+function retryNow(){if(docRef)flush();else saveLocal()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&dirty)flush()});
+window.addEventListener('online',()=>{if(dirty&&!locked)retryNow()});
+
+function local(){
+  let raw;
+  try{raw=localStorage.getItem(KEY)}catch(e){ready=true;note('저장소를 쓸 수 없어 새로고침하면 사라집니다');return render()}
+  if(raw!==null){
+    let obj;
+    try{obj=JSON.parse(raw)}catch(e){return lock('JSON 형식이 깨져 읽을 수 없습니다',raw)}
+    if(!accept(obj,raw))return;
+  }
+  ready=true;note(fmt(today())+' · 이 브라우저에만 저장');render();
+}
+window.addEventListener('storage',e=>{
+  if(docRef||!ready||dirty||e.key!==KEY||e.newValue===null)return;
+  let o;try{o=JSON.parse(e.newValue)}catch(x){return lock('JSON 형식이 깨져 읽을 수 없습니다',e.newValue)}
+  if(accept(o,e.newValue)&&!typing())render();
+});
+/* 지난번에 계정 저장이 끝나지 못한 내용이 남아 있으면 알려 준다 (자동으로 덮어쓰지 않음) */
+function checkPending(){
+  const p=stored(pendingKey);if(p===null)return;
+  let r;try{r=load(JSON.parse(p))}catch(e){return}
+  if(r.why)return;
+  if(canon(r.data)===canon(state))drop(pendingKey);else recovery=p;
+}
+async function init(){
+  render();
+  if(!window.claude||!window.claude.use)return local();
+  try{
+    const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    const id=db&&user?await user.id():null;
+    if(!id)return local();
+    docRef=db.collection('data/users/'+id).doc('carwash');
+    pendingKey=KEY+'-pending:'+id;
+    const slow=setTimeout(()=>note('아직 저장소에 연결되지 않았습니다. 확인되기 전에는 저장하지 않습니다.'),10000);
+    docRef.onSnapshot(s=>{
+      if(s.metadata.fromCache){if(!ready)note('계정 저장소를 확인하는 중…');return}
+      clearTimeout(slow);
+      if(dirty||saving||s.metadata.hasPendingWrites){missed=true;return}
+      const first=!ready;
+      if(s.exists){const d=s.data();base=canon(d);if(!accept(d,JSON.stringify(d)))return}
+      else if(locked)return;
+      else base=null;
+      ready=true;note(fmt(today())+' · 저장됨');
+      if(first)checkPending();
+      if(!typing())render();
+    },()=>{clearTimeout(slow);note('저장소를 읽지 못했습니다. 저장된 데이터는 바꾸지 않았습니다. 새로고침해 주세요.')});
+  }catch(e){docRef=null;local()}
+}
+
+/* ---------- 백업과 복원 ---------- */
+const counts=d=>({routines:d.routines.length,courses:(d.courses||[]).length,products:(d.products||[]).length,events:(d.events||[]).length,log:d.log.length});
+const countText=c=>'주기 항목 '+c.routines+' · 루틴 '+c.courses+' · 용품 '+c.products+' · 일정 '+c.events+' · 기록 '+c.log;
+function backupText(){
+  const data=JSON.parse(JSON.stringify(state));
+  const text=JSON.stringify({app:'carwash',dataVersion:VERSION,exportedAt:new Date().toISOString(),counts:counts(data),data},null,2);
+  if(canon(JSON.parse(text).data)!==canon(data))throw new Error('verify');
+  return text;
+}
+async function download(name,text){
+  textOut=null;
+  const fallback=why=>{textOut={name,text};dataMsg=why+' 아래 내용을 복사해 '+name+' 파일로 보관해 주세요.';render()};
+  if(window.claude&&window.claude.use){
+    try{
+      const d=await window.claude.use('downloads');
+      if(!d)return fallback('이 화면에서는 파일 저장을 쓸 수 없습니다.');
+      await d.save({filename:name,data:text});
+      dataMsg=name+' 저장을 마쳤습니다. 파일이 있는지 확인해 주세요.';return render();
+    }catch(e){return fallback(e&&e.code==='declined'?'저장을 취소했습니다.':'파일 저장에 실패했습니다.')}
+  }
+  try{
+    const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+    const a=el('a',{href:url,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+    dataMsg=name+' 다운로드를 시작했습니다. 파일이 있는지 확인해 주세요.';render();
+  }catch(e){fallback('파일 저장에 실패했습니다.')}
+}
+function exportNow(){
+  let text;try{text=backupText()}catch(e){dataMsg='백업 검증에 실패했습니다.';return render()}
+  download('carwash-backup-'+today()+'.json',text);
+}
+function readBackup(text){
+  incoming=null;confirmId=null;
+  let obj;try{obj=JSON.parse(text.replace(/^﻿/,''))}catch(e){dataMsg='가져올 수 없습니다: JSON 형식이 아닙니다. 현재 데이터는 그대로입니다.';return render()}
+  const wrapped=obj&&obj.app==='carwash';
+  const newer=wrapped&&obj.dataVersion>VERSION;
+  const r=newer?{why:'더 새로운 버전의 앱에서 만든 백업입니다'}:load(wrapped?obj.data:obj);
+  let why=r.why;
+  if(!why&&wrapped&&obj.counts&&canon(obj.counts)!==canon(counts(obj.data)))why='백업의 항목 수가 기록과 다릅니다 (파일 손상 가능)';
+  if(!why&&docRef&&bytes(JSON.stringify(r.data))>LIMIT)why='계정 저장 한도(256KB)를 넘습니다';
+  if(why){dataMsg='가져올 수 없습니다: '+why+'. 현재 데이터는 그대로입니다.';return render()}
+  incoming={data:r.data,when:wrapped?obj.exportedAt:null};dataMsg=r.fixes.length?'파일의 '+r.fixes.length+'곳은 보정해서 가져옵니다.':'';render();
+}
+function replaceData(next){
+  const keep=locked?SAFE.bad:SAFE.before,prev=locked?locked.raw:JSON.stringify(state);
+  if(!stash(keep,prev)){dataMsg='기존 데이터의 안전 사본을 만들 수 없어 중단했습니다. 브라우저 저장 공간을 확인해 주세요.';return render()}
+  /* 브라우저 저장은 쓰기에 성공한 뒤에만 화면을 바꾼다 */
+  if(!docRef&&!stash(KEY,JSON.stringify(next))){dataMsg='저장 공간에 쓸 수 없어 가져오지 않았습니다. 기존 데이터는 그대로입니다.';return render()}
+  if(conflict){if(conflict.raw!==null)stash(SAFE.other,conflict.raw);base=conflict.key;conflict=null}
+  state=JSON.parse(JSON.stringify(next));locked=null;ready=true;incoming=null;pasted='';courseId=null;productId=null;editing=false;edits=null;panel=null;form=null;recovery=null;
+  dataMsg=(docRef?'화면에 반영했습니다. 계정 저장 결과는 상단에서 확인해 주세요.':'가져왔습니다.')+' 이전 데이터는 아래 "안전 사본"에 보관했습니다.';tab='data';save();if(docRef)flush();render();
+}
+function importSection(){
+  const file=el('input',{type:'file',accept:'.json,application/json','aria-label':'백업 파일 선택',onchange:async e=>{const f=e.target.files[0];if(!f)return;try{readBackup(await f.text())}catch(x){dataMsg='파일을 읽지 못했습니다.';render()}}});
+  const area=el('textarea',{className:'mono',placeholder:'또는 백업 내용을 여기에 붙여넣기',value:pasted,oninput:e=>pasted=e.target.value});
+  const out=[el('h2',{},'백업 가져오기'),el('div',{className:'card'},el('div',{className:'muted'},'가져오기는 합치기가 아니라 전체 교체입니다. 먼저 현재 데이터를 백업해 두세요.'),file,area,
+    el('div',{className:'tools'},btn('붙여넣은 내용 확인',()=>{if(!pasted.trim())return area.focus();readBackup(pasted)})))];
+  if(incoming)out.push(el('div',{className:'banner'},el('strong',{},'가져오기 전에 확인해 주세요'),
+    incoming.when&&el('div',{className:'muted'},'백업 시각: '+new Date(incoming.when).toLocaleString('ko-KR')),
+    el('div',{},'파일: '+countText(counts(incoming.data))),
+    el('div',{},'현재: '+(locked?'읽을 수 없는 데이터':countText(counts(state)))),
+    el('div',{className:'muted'},'교체하면 현재 데이터는 화면에서 사라지고, 사본 1개가 이 브라우저에 남습니다.'),
+    el('div',{className:'tools'},!locked&&btn('현재 데이터 먼저 백업',exportNow),
+      btn('취소 (현재 데이터 유지)',()=>{incoming=null;confirmId=null;render()},'pri'),
+      twice('import','현재 데이터를 교체해서 가져오기','한 번 더 누르면 교체',()=>replaceData(incoming.data)))));
+  return out;
+}
+function messages(){
+  const out=[dataMsg&&el('div',{className:'card',role:'status'},dataMsg)];
+  if(textOut){
+    const area=el('textarea',{className:'mono',readOnly:true,value:textOut.text,'aria-label':'백업 내용'});
+    out.push(el('div',{className:'card'},el('div',{},textOut.name),area,el('div',{className:'tools'},
+      btn('복사',async()=>{try{await navigator.clipboard.writeText(textOut.text);dataMsg='복사했습니다.';render()}catch(e){area.focus();area.select()}},'pri'),
+      btn('닫기',()=>{textOut=null;dataMsg='';render()}))));
+  }
+  return out;
+}
+function safeCopies(){
+  const rows=[[SAFE.before,'가져오기 직전 데이터'],[SAFE.old,'버전 변환 전 원본'],[SAFE.bad,'읽지 못했던 원본'],[SAFE.repair,'보정 전 원본'],[SAFE.other,'충돌 때 선택하지 않은 내용']].filter(([k])=>stored(k)!==null);
+  if(!rows.length)return [];
+  return [el('h2',{},'안전 사본 (이 브라우저에만 있음)'),...rows.map(([k,t])=>{
+    let r;try{r=load(JSON.parse(stored(k)))}catch(e){r={why:'x'}}
+    return el('div',{className:'card'},el('div',{},t),el('div',{className:'muted'},r.why?'내용을 읽을 수 없음':countText(counts(r.data))),
+      el('div',{className:'tools'},btn('파일로 저장',()=>download('carwash-copy-'+today()+'.json',stored(k))),
+        !r.why&&twice(k,'이 사본으로 되돌리기','한 번 더 누르면 교체',()=>replaceData(r.data))));
+  })];
+}
+function dataScreen(){
+  const size=bytes(JSON.stringify(state));
+  return [el('h2',{},'데이터 백업·복원'),
+    el('div',{className:'card'},el('div',{},countText(counts(state))),
+      el('div',{className:'muted '+(size>LIMIT*.8?'bad':'')},'크기 '+Math.ceil(size/1024)+'KB / 계정 저장 한도 256KB · 데이터 버전 '+state.version),
+      el('div',{className:'tools'},btn('백업 파일 저장',exportNow,'pri'),btn('텍스트로 보기',()=>{textOut={name:'carwash-backup-'+today()+'.json',text:backupText()};dataMsg='';render()}))),
+    ...messages(),...importSection(),...safeCopies()];
+}
+function lockedScreen(){
+  return [el('div',{className:'banner'},el('strong',{},'저장된 데이터를 읽을 수 없습니다'),el('div',{},locked.why),
+      el('div',{className:'muted'},'원본은 그대로 두었고 기본값으로 덮어쓰지 않았습니다. 원본을 먼저 저장한 뒤, 백업 파일을 가져와 복구해 주세요.'),
+      el('div',{className:'tools'},btn('원본 파일로 저장',()=>download('carwash-damaged-'+today()+'.txt',locked.raw),'pri'),btn('다시 불러오기',()=>location.reload()))),
+    ...messages(),...importSection(),...safeCopies()];
+}
+function renderBanner(){
+  const box=$('#banner'),out=[];
+  if(saveError&&!locked){
+    const why={too_big:'데이터가 계정 저장 한도(256KB)를 넘었습니다.',quota_exceeded:'저장 공간이 가득 찼습니다.',invalid_argument:'저장소가 이 변경을 거부했습니다.',local:'브라우저 저장 공간에 쓸 수 없습니다.'}[saveError.code]||'저장소에 연결하지 못했습니다.';
+    out.push(el('div',{},el('strong',{className:'bad'},'아직 저장되지 않았습니다. '),why+(saveError.stop?' 백업을 받아 두세요.':' '+saveError.wait+'초 뒤 다시 시도합니다.'),
+      el('div',{className:'tools'},btn('지금 다시 저장',retryNow,'pri'),btn('백업하기',()=>{tab='data';render();exportNow()}))));
+  }
+  if(conflict&&!locked){
+    out.push(el('div',{},el('strong',{className:'bad'},'다른 기기에서 먼저 저장한 내용이 있습니다.'),el('div',{className:'muted'},'덮어쓰지 않고 저장을 멈췄습니다. 하나를 선택해 주세요. 선택하지 않은 쪽은 이 브라우저에 사본을 남깁니다.'),
+      el('div',{className:'tools'},btn('이 기기 내용 백업',()=>{tab='data';render();exportNow()}),
+        conflict.raw!==null&&twice('c-remote','다른 기기 내용 불러오기','한 번 더 누르면 불러오기',useRemote),
+        twice('c-mine','이 기기 내용으로 덮어쓰기','한 번 더 누르면 덮어쓰기',useMine))));
+  }
+  if(recovery&&!locked){
+    out.push(el('div',{},el('strong',{},'지난번에 계정 저장이 끝나지 않은 내용이 있습니다.'),el('div',{className:'muted'},'지금 화면은 계정에 저장된 데이터입니다.'),
+      el('div',{className:'tools'},btn('파일로 저장',()=>{const p=recovery;tab='data';download('carwash-unsaved-'+today()+'.json',p)}),
+        twice('rec-use','그 내용으로 교체','한 번 더 누르면 교체',()=>{const r=load(JSON.parse(recovery));if(!r.why)replaceData(r.data)}),
+        twice('rec-drop','버리기','한 번 더 누르면 삭제',()=>{recovery=null;drop(pendingKey);render()}))));
+  }
+  box.replaceChildren(...out);
+}
+function openData(){tab='data';confirmId=null;panel=null;form=null;incoming=null;textOut=null;dataMsg='';render();scrollTo(0,0)}
+
+function el(tag,props,...kids){
+  const e=document.createElement(tag);
+  for(const k in props||{}){if(k.startsWith('on'))e[k]=props[k];else if(k in e)e[k]=props[k];else e.setAttribute(k,props[k])}
+  for(const c of kids.flat())if(c!=null&&c!==false)e.append(c);
+  return e;
+}
+const btn=(text,onclick,className='')=>el('button',{type:'button',onclick,className},text);
+const routine=id=>state.routines.find(r=>r.id===id);
+const isCourse=x=>Array.isArray(x.steps);
+/* 루틴에 넣은 주기 항목 중 주기가 가장 긴 것 */
+const longest=c=>allItems(c).map(x=>x.rid&&routine(x.rid)).filter(r=>r&&!r.always).sort((a,b)=>b.days-a.days)[0]||null;
+const suggested=c=>(longest(c)||{days:0}).days;
+const isOwn=v=>Number.isInteger(v)&&v>=1&&v<=3650;
+/* 루틴 주기: 직접 설정(own)이 있으면 그 값, 없으면 추천 주기 */
+const daysOf=x=>isCourse(x)?(isOwn(x.own)?x.own:suggested(x)):x.always?0:x.days;
+const every=r=>r.always?'상시':r.days+'일';
+/* 상시 항목의 마지막 실행일: 직접 완료한 날과, 이 항목이 포함된 세차 기록 중 늦은 날 */
+function seen(r){return [r.last,...state.log.filter(l=>l.cid&&(l.rids||[]).includes(r.id)).map(l=>l.date)].filter(Boolean).sort().pop()||null}
+const due=r=>r.next||(r.last?add(r.last,daysOf(r)):today());
+const left=r=>num(due(r))-num(today());
+function commit(){save();render()}
+
+const logKey=x=>isCourse(x)?'cid':'rid';
+const floorOf=x=>x.manual?x.manual.seq:0;
+/* 마지막 실행일 = 직접 입력값과, 그 이후에 유효한 기록 중 가장 늦은 날짜 */
+function lastOf(d,x){
+  const k=Array.isArray(x.steps)?'cid':'rid',floor=x.manual?x.manual.seq:0;
+  const dates=d.log.filter(l=>l[k]===x.id&&l.seq>=floor).map(l=>l.date);
+  if(x.manual&&x.manual.date)dates.push(x.manual.date);
+  if(x.archived&&x.archived.seq>=floor)dates.push(x.archived.date);
+  return dates.sort().pop()||null;
+}
+function recalc(x){x.last=lastOf(state,x)}
+function setNext(x,date){x.next=date;x.nextSeq=++state.seq}
+function setLast(x,date){x.manual={date,seq:++state.seq};setNext(x,null);recalc(x)}
+/* 새 기록을 반영: 그 날짜가 마지막 실행일 이후면 미룸을 해제 */
+function apply(x,l){
+  const before=x.last;
+  state.log.unshift(l);recalc(x);
+  l.cleared=!!(x.next&&(!before||l.date>=before));
+  if(!before||l.date>=before)x.next=null;
+}
+/* 같은 항목의 같은 날짜 기록은 하나만 */
+function mark(r,date,group){
+  const found=state.log.find(l=>l.rid===r.id&&l.date===date);
+  if(found){
+    if(!group&&found.group)found.solo=true;  /* 개별로도 완료 확인한 하위 기록 */
+    if(found.seq<floorOf(r)){  /* 직접 입력으로 제외됐던 기록을 다시 완료 */
+      const before=r.last;found.seq=++state.seq;found.prev=before;found.prevNext=r.next||null;recalc(r);
+      found.cleared=!!(r.next&&(!before||date>=before));
+      if(!before||date>=before)r.next=null;
+    }
+    return found;
+  }
+  const l={id:uid(),rid:r.id,name:r.name,date,prev:r.last,prevNext:r.next||null,group,seq:++state.seq};
+  apply(r,l);return l;
+}
+/* 600건 보관. 잘려 나가는 기록의 날짜는 항목에 남겨 마지막 실행일이 사라지지 않게 함 */
+function trim(){
+  if(state.log.length<=600)return;
+  const cut=new Set(state.log.slice(600).map(l=>l.id));
+  const gone=state.log.filter(l=>cut.has(l.id)||cut.has(l.group));
+  state.log=state.log.filter(l=>!gone.includes(l));
+  for(const l of gone){
+    const x=l.cid?state.courses.find(c=>c.id===l.cid):l.rid&&routine(l.rid);
+    if(x&&l.seq>=floorOf(x)&&(!x.archived||x.archived.seq<floorOf(x)||l.date>x.archived.date))x.archived={date:l.date,seq:l.seq};
+  }
+}
+function complete(r,date){mark(r,date);trim();commit()}
+function uncheck(c){c.steps.forEach(s=>{s.done=false;s.subs.forEach(x=>x.done=false)})}
+function logCourse(c,date,events,items){
+  const id=uid(),used=items||allItems(c);
+  const ids=new Set(used.map(x=>x.rid).filter(Boolean));
+  apply(c,{id,cid:c.id,name:'세차: '+c.name,date,eids:events.map(e=>e.id),steps:used.map(x=>x.text),rids:[...ids],prev:c.last,prevNext:c.next||null,seq:++state.seq});
+  events.forEach(e=>e.done=true);
+  for(const r of state.routines)if(ids.has(r.id)&&!r.always)mark(r,date,id);
+  trim();
+}
+const waiting=(c,date)=>state.events.filter(e=>!e.done&&e.kind==='course'&&e.ref===c.id&&e.date<=date);
+function finish(c){
+  const d=today();
+  logCourse(c,d,waiting(c,d),allItems(c).filter(x=>x.done));
+  uncheck(c);confirmId=null;tab='cal';calView='cal';month=d.slice(0,7);sel=d;commit();scrollTo(0,0);
+}
+function completeEvent(e,date){
+  const c=e.kind==='course'&&state.courses.find(x=>x.id===e.ref);
+  const r=e.kind==='routine'&&state.routines.find(x=>x.id===e.ref);
+  if(c)logCourse(c,date,[e]);
+  else{
+    if(r){const l=mark(r,date);l.eids=[...new Set([...(l.eids||[]),e.id])]}
+    else state.log.unshift({id:uid(),name:e.title,date,eids:[e.id],seq:++state.seq});
+    e.done=true;trim();
+  }
+  commit();
+}
+function undo(l){
+  const gone=[l];
+  for(const child of state.log.filter(x=>x.group===l.id)){
+    /* 따로 일정 완료했거나 같은 날 다른 루틴에도 포함된 항목 기록은 남긴다 */
+    if(child.solo||(child.eids&&child.eids.length)){delete child.group;continue}
+    const other=state.log.find(x=>x!==l&&x.cid&&x.date===child.date&&(x.rids||[]).includes(child.rid));
+    if(other)child.group=other.id;else gone.push(child);
+  }
+  state.log=state.log.filter(x=>!gone.includes(x));
+  for(const g of gone){
+    for(const e of state.events)if((g.eids||[]).includes(e.id)&&!state.log.some(o=>(o.eids||[]).includes(e.id)))e.done=false;
+    const x=g.cid?state.courses.find(c=>c.id===g.cid):g.rid&&routine(g.rid);
+    if(!x)continue;
+    recalc(x);
+    /* 미룸을 해제한 기록을 먼저 지우면, 그 정보를 다음 기록에 넘겨 둔다 */
+    if(g.prevNext&&g.cleared!==false&&(x.nextSeq||0)<g.seq){
+      const heir=state.log.filter(o=>o[logKey(x)]===x.id&&o.seq>g.seq).sort((p,q)=>p.seq-q.seq)[0];
+      if(heir&&(!heir.prevNext||heir.cleared===false)){heir.prevNext=g.prevNext;heir.cleared=true}
+    }
+    /* 미룸은 그대로 둔다. 단, 방금 취소한 완료가 해제했던 미룸이고 그 뒤 변화가 없으면 되살린다 */
+    if(!x.next&&g.prevNext&&g.cleared!==false&&(x.nextSeq||0)<g.seq&&!state.log.some(o=>o[logKey(x)]===x.id&&o.seq>g.seq)&&(!x.last||g.prevNext>x.last))x.next=g.prevNext;
+  }
+  commit();
+}
+
+/* 마지막 실행일부터 예정일까지 하루에 한 칸씩 채움. 31일이 넘으면 이어진 막대 */
+function cycleBar(x){
+  const total=Math.max(1,x.last?num(due(x))-num(x.last):daysOf(x)),n=left(x);
+  const gone=x.last?Math.min(total,Math.max(0,num(today())-num(x.last))):0;
+  const tone=!x.last?'':n<0?' bad':n<=0?' warn':'',long=total>31;
+  const cells=long?[el('i',{className:'on',style:'width:'+(gone/total*100)+'%'})]:Array.from({length:total},(_,i)=>el('i',{className:i<gone?'on':''}));
+  const bar=el('div',{className:'cells'+tone+(long?' long':'')},cells);
+  for(const [k,v] of Object.entries({role:'progressbar','aria-label':x.name+' 주기 진행','aria-valuemin':0,'aria-valuemax':total,'aria-valuenow':gone}))bar.setAttribute(k,v);
+  return el('div',{className:'cyc'},el('div',{className:'muted'},el('span',{},x.last?'마지막 '+fmt(x.last):'시작 전'),el('span',{},gone+' / '+total+'일')),bar);
+}
+function item(r){
+  if(r.always){const d=seen(r);return el('div',{className:'card row'},
+    el('div',{className:'grow'},el('div',{},r.name),el('div',{className:'muted'},'상시 · '+(d?'마지막 '+fmt(d):'기록 없음'))),
+    d===today()?el('span',{className:'ok'},'✓ 오늘 완료'):btn('완료',()=>complete(r,today())))}
+  const n=left(r),done=r.last===today();
+  const label=r.next&&n>=0?'미룬 일정 · '+fmt(r.next):!r.last?'기록 없음 · 첫 실행 필요':n<0?(-n)+'일 지남':n===0?'오늘 예정':n+'일 후 · '+fmt(due(r));
+  return el('div',{className:'card'},el('div',{className:'row'},
+    el('div',{className:'grow'},el('div',{},r.name),el('div',{className:'muted '+(n<0?'bad':n===0?'warn':'')},label+' · '+r.days+'일마다')),
+    done?el('span',{className:'ok'},'✓ 오늘 완료'):btn('완료',()=>complete(r,today()),n<=0?'pri':'')),cycleBar(r));
+}
+function openCourse(c){tab='course';courseId=c.id;inCourse=true;openStep=null;addStep=false;editing=false;panel=null;confirmId=null;render();scrollTo(0,0)}
+function courseCard(c){
+  if(!daysOf(c))return el('div',{className:'card row'},el('div',{className:'grow'},el('strong',{},c.name),el('div',{className:'muted'},'단계 '+c.steps.length+'개 · 상시 · '+(c.last?'마지막 '+fmt(c.last):'기록 없음'))),btn('열기',()=>openCourse(c)));
+  const n=left(c),done=c.last===today();
+  const label=c.next&&n>=0?'미룬 일정 · '+fmt(c.next):!c.last?'기록 없음':n<0?(-n)+'일 지남':n===0?'오늘 예정':n+'일 후 · '+fmt(due(c));
+  return el('div',{className:'card'},el('div',{className:'row'},
+    el('div',{className:'grow'},el('strong',{},c.name),el('div',{className:'muted'},'단계 '+c.steps.length+'개'),el('div',{className:'muted '+(n<0?'bad':n===0?'warn':'')},label+' · '+daysOf(c)+'일마다')),
+    done&&el('span',{className:'ok'},'✓ 오늘 완료'),
+    btn('열기',()=>openCourse(c),!done&&n<=0?'pri':'')),cycleBar(c));
+}
+const daysAgo=d=>{const n=num(today())-num(d);return n===0?'오늘':n===1?'어제':n+'일 전'};
+const washLogs=()=>state.log.filter(l=>!l.group&&kindOf(l)==='세차');
+function hero(){
+  const has=c=>c.last||c.next?0:1;
+  const c=state.courses.filter(c=>daysOf(c)>0).sort((a,b)=>has(a)-has(b)||left(a)-left(b))[0];
+  if(!c)return el('div',{className:'card hero'},el('div',{className:'name'},'주기가 있는 루틴이 없습니다'),btn('루틴 보기',()=>{tab='course';inCourse=false;render()},'pri big'));
+  const n=left(c),done=c.last===today(),started=c.last||c.next;
+  const wash=washLogs().map(l=>l.date).sort().pop();
+  return el('div',{className:'card hero'},
+    el('span',{className:'pill'},wash?'마지막 세차 '+daysAgo(wash):'아직 세차 기록 없음'),
+    el('div',{className:'name'},c.name),
+    el('div',{className:'dday '+(!started?'':n<0?'bad':n===0?'warn':'')},done?'오늘 완료 ✓':!started?'시작 전':n<0?(-n)+'일 지남':n===0?'오늘 예정':'D-'+n),
+    el('div',{className:'muted'},(started?'다음 예정 '+fmt(due(c))+' · ':'')+daysOf(c)+'일마다'),
+    cycleBar(c),
+    btn(done?'루틴 열기':'세차 시작',()=>openCourse(c),'pri big'));
+}
+function home(){
+  const list=state.routines.filter(r=>!r.always).sort((a,b)=>left(a)-left(b)),anytime=state.routines.filter(r=>r.always);
+  const now=list.filter(r=>left(r)<=0),week=list.filter(r=>left(r)>0&&left(r)<=7),later=list.filter(r=>left(r)>7);
+  const grid=a=>el('div',{className:'cols'},a.map(item));
+  const low=state.products.filter(p=>p.level<=1);
+  const soon=state.events.filter(e=>!e.done&&e.date<=add(today(),7)).sort((a,b)=>a.date.localeCompare(b.date));
+  const out=[el('div',{style:'margin-top:12px'},hero()),
+    soon.length>0&&el('h2',{},'등록한 일정 '+soon.length),
+    ...soon.map(e=>el('div',{className:'card row'},el('div',{className:'grow'},el('div',{},e.title),el('div',{className:'muted '+(e.date<today()?'bad':e.date===today()?'warn':'')},fmt(e.date)+(e.date<today()?' · 못한 일정':''))),btn('처리',()=>{tab='cal';calView='cal';sel=e.date;month=sel.slice(0,7);panel=null;form=null;render();scrollTo(0,0)},'soft'))),
+    low.length>0&&el('div',{className:'card row',style:'margin-top:14px'},el('div',{className:'grow warn'},'채워야 할 용품 '+low.length+'개'),btn('보기',()=>{tab='items';filter='부족';query='';render()},'soft')),
+    el('h2',{},'지금 할 일 '+now.length)];
+  const first=showAll?now:now.slice(0,3);
+  out.push(first.length?grid(first):el('div',{className:'card muted'},'밀린 항목이 없습니다. ✨'));
+  if(showAll){
+    if(week.length)out.push(el('h2',{},'7일 이내'),grid(week));
+    if(later.length)out.push(el('h2',{},'그 이후'),grid(later));
+    if(anytime.length)out.push(el('h2',{},'상시 '+anytime.length),grid(anytime));
+  }
+  const rest=list.length+anytime.length-first.length;
+  if(showAll||rest>0)out.push(btn(showAll?'간단히 보기':'전체 항목 보기 (+'+rest+')',()=>{showAll=!showAll;render()},'soft big'));
+  return out;
+}
+let moved=null;
+const hl=id=>id===moved?' moved':'';
+function move(list,i,n,from){
+  const j=i+n;if(j<0||j>=list.length)return;
+  const y=from&&from.getBoundingClientRect().top,id=list[i].id;
+  [list[i],list[j]]=[list[j],list[i]];moved=id;confirmId=null;commit();
+  const found=[...document.querySelectorAll('[data-mv]')].filter(b=>b.dataset.mv===id);
+  const b=found.find(b=>+b.dataset.d===n&&!b.disabled)||found.find(b=>!b.disabled);
+  if(!b)return;
+  if(from)scrollBy(0,b.getBoundingClientRect().top-y);
+  b.focus({preventScroll:true});
+}
+function mover(text,list,i,n){
+  const b=btn(text,e=>move(list,i,n,e.currentTarget));
+  b.setAttribute('data-mv',list[i].id);b.setAttribute('data-d',n);b.disabled=i+n<0||i+n>=list.length;
+  return b;
+}
+function arrows(list,i){
+  const up=mover('↑',list,i,-1),down=mover('↓',list,i,1);
+  up.setAttribute('aria-label','위로');down.setAttribute('aria-label','아래로');
+  return [up,down];
+}
+function twice(key,text,again,action){
+  return btn(confirmId===key?again:text,()=>{if(confirmId!==key){confirmId=key;return render()}confirmId=null;action()},'del');
+}
+const product=id=>state.products.find(p=>p.id===id);
+const back=(text,go)=>btn('‹ '+text,()=>{confirmId=null;moved=null;go();render();scrollTo(0,0)},'back');
+function courses(){
+  const c=inCourse&&state.courses.find(x=>x.id===courseId);
+  if(!c){
+    inCourse=false;editing=false;
+    return [el('div',{style:'margin-top:14px'},state.courses.length?el('div',{className:'cols'},state.courses.map(courseCard)):el('div',{className:'card muted'},'새 루틴을 만들어 주세요.')),
+      btn('+ 새 루틴',()=>{const n={...mkCourse('새 루틴',[]),last:null};state.courses.push(n);courseId=n.id;inCourse=true;editing=true;addStep=true;openStep=null;commit();scrollTo(0,0)},'soft big')];
+  }
+  return [back('루틴 목록',()=>{inCourse=false;editing=false}),...(editing?editCourse(c):run(c))];
+}
+const spec=p=>[p.dil?'희석 '+p.ratio:'희석 없음',p.direct&&'직분사 가능'].filter(Boolean).join(' · ');
+function used(x){
+  const r=x.rid&&routine(x.rid);
+  const cycle=r&&el('div',{className:'muted',style:'margin:2px 0 4px 34px'},'🔁 '+r.name+' · '+(r.always?'상시'+(seen(r)?' · 마지막 '+fmt(seen(r)):''):r.days+'일 주기 · '+(r.last?'다음 '+fmt(due(r)):'기록 없음')));
+  const goods=x.pids.map(product).filter(Boolean).map(p=>el('div',{className:'muted',style:'margin:2px 0 4px 34px;white-space:pre-wrap'},'🧴 '+p.name+' · '+spec(p),p.level<=1&&el('span',{className:'bad'},' ('+LEVELS[p.level]+')'),p.memo&&'\n'+p.memo));
+  return [cycle||'',...goods];
+}
+function check(x,label,onchange){
+  return el('label',{className:'step'+(x.done?' on':'')},el('input',{type:'checkbox',checked:x.done,onchange:e=>{onchange(e.target.checked);confirmId=null;commit()}}),label);
+}
+function cycleText(c){
+  const r=longest(c),n=daysOf(c),next=n&&c.last?' · 다음 '+fmt(due(c)):'';
+  if(isOwn(c.own))return '루틴 주기 '+n+'일 (직접 설정'+(r?' · 추천 '+r.days+'일':'')+')'+next;
+  return r?'루틴 주기 '+n+'일 (추천 · 가장 긴 항목: '+r.name+')'+next:c.steps.length?'상시 루틴 (추천할 주기 없음)':'주기 항목을 넣으면 추천 주기가 생깁니다.';
+}
+function cycleSetting(c){
+  const own=isOwn(c.own),r=longest(c);
+  const set=v=>{if(v===undefined)delete c.own;else c.own=v;confirmId=null;commit()};
+  const mode=(text,on,act)=>{const b=btn(text,act,on?'pri':'');b.setAttribute('aria-pressed',on);return b};
+  const input=el('input',{type:'number',min:1,max:3650,step:1,inputMode:'numeric',value:own?c.own:'','aria-label':'직접 설정 주기(일)',onchange:e=>{const v=Number(e.target.value);if(isOwn(v))set(v);else e.target.value=c.own}});
+  return el('div',{},el('strong',{},'루틴 주기'),
+    el('div',{className:'chips',role:'group','aria-label':'루틴 주기 방식'},mode('추천 주기',!own,()=>set(undefined)),mode('직접 설정',own,()=>{if(!own)set(isOwn(suggested(c))?suggested(c):14)})),
+    el('div',{className:'muted'},r?'추천 '+r.days+'일 · 가장 긴 항목: '+r.name:'추천할 주기가 없습니다 (상시 항목만 있음)'),
+    own&&el('div',{style:'margin-top:8px'},el('label',{},'내 주기 (일)',input),
+      el('div',{className:'chips'},[7,14,21,30,60].map(n=>btn(n+'일',()=>set(n),c.own===n?'pri':'')))),
+    el('div',{style:'margin-top:8px'},cycleText(c)));
+}
+function checkAll(c,v){c.steps.forEach(s=>{s.done=v;s.subs.forEach(x=>x.done=v)});confirmId=null;commit()}
+function run(c){
+  const done=c.steps.filter(s=>s.done).length,all=done===c.steps.length;
+  const full=allItems(c).every(x=>x.done);
+  return [el('div',{className:'row'},el('strong',{className:'grow'},c.name+' · '+done+' / '+c.steps.length),btn('편집',()=>{editing=true;confirmId=null;render()})),
+    el('progress',{max:c.steps.length||1,value:done}),
+    el('div',{className:'muted',style:'margin-bottom:8px'},cycleText(c)),
+    c.steps.length>0&&el('div',{className:'tools',style:'margin:0 0 8px'},btn(full?'전체 해제':'☑ 전체 체크',()=>checkAll(c,!full))),
+    !c.steps.length&&el('div',{className:'card muted'},'‘편집’을 눌러 단계를 추가해 주세요.'),
+    ...c.steps.map((s,i)=>el('div',{className:'card'},
+      check(s,[el('b',{className:'num'},String(i+1)),el('span',{className:'grow'},s.text)],v=>{s.done=v;s.subs.forEach(x=>x.done=v)}),
+      used(s),
+      s.subs.length>0&&el('div',{className:'subs'},s.subs.map(x=>el('div',{},check(x,el('span',{className:'grow'},x.text),v=>{x.done=v;s.done=s.subs.every(y=>y.done)}),used(x)))))),
+    c.steps.length>0&&el('div',{className:'sticky'},
+      btn(!all&&confirmId==='finish'?'남은 단계가 있어요. 한 번 더 누르기':'세차 완료 기록',()=>{if(!all&&confirmId!=='finish'){confirmId='finish';return render()}finish(c)},'pri'),
+      btn('체크 초기화',()=>{uncheck(c);confirmId=null;commit()}))];
+}
+function linker(x){
+  const rest=state.products.filter(p=>!x.pids.includes(p.id));
+  const choose=rest.length?el('select',{'aria-label':x.text+' 용품 연결',onchange:e=>{if(e.target.value){x.pids.push(e.target.value);commit()}}},
+    el('option',{value:''},'+ 용품 연결'),rest.map(p=>el('option',{value:p.id},p.name+' ('+spec(p)+')'))):
+    el('span',{className:'muted'},state.products.length?'모두 연결됨':'용품 탭에서 먼저 등록');
+  return {chips:el('div',{},x.pids.map(product).filter(Boolean).map(p=>btn(p.name+' ✕',()=>{x.pids=x.pids.filter(id=>id!==p.id);commit()},'tag'))),choose};
+}
+/* 루틴에 아직 넣지 않은 주기 항목 고르기 */
+function cyclePicker(c,placeholder,label,onPick){
+  const have=new Set(allItems(c).map(x=>x.rid));
+  const rest=state.routines.filter(r=>!have.has(r.id));
+  return rest.length>0&&el('select',{'aria-label':label,style:'margin-top:8px',onchange:e=>{const r=routine(e.target.value);if(r){onPick(r);confirmId=null;commit()}}},
+    el('option',{value:''},placeholder),rest.map(r=>el('option',{value:r.id},r.name+' ('+every(r)+')')));
+}
+function itemEditor(c,x,list,i,num){
+  const l=linker(x),r=x.rid&&routine(x.rid);
+  return [el('div',{className:'row'},el('b',{},num),el('input',{value:x.text,'aria-label':num+' 이름',onchange:e=>{const v=e.target.value.trim();if(v)x.text=v;else e.target.value=x.text;save()}})),
+    el('label',{style:'margin-top:8px'},'🔁 연결된 주기 항목',el('select',{'aria-label':num+' 주기 항목',onchange:e=>{if(routine(e.target.value)){x.rid=e.target.value;confirmId=null;commit()}}},
+      state.routines.filter(p=>p===r||!allItems(c).some(y=>y.rid===p.id)).map(p=>el('option',{value:p.id,selected:p===r},p.name+' ('+every(p)+')')))),
+    l.chips,
+    el('div',{style:'margin-top:8px'},l.choose),
+    el('div',{className:'tools',style:'justify-content:flex-end'},arrows(list,i),twice('s'+x.id,'삭제','확인',()=>{list.splice(i,1);commit()}))];
+}
+/* 새 주기 항목을 만들어 루틴에 넣기. 같은 이름의 항목이 있으면 그것을 연결, 주기를 비우면 상시 */
+function newItem(placeholder,label,onPick,className){
+  const name=el('input',{placeholder,'aria-label':placeholder}),days=el('input',{type:'number',min:1,max:730,placeholder:'주기(일) · 비우면 상시','aria-label':placeholder+' 주기(일)'});
+  const go=()=>{
+    const t=name.value.trim(),raw=days.value.trim(),d=Math.round(+raw);
+    if(!t)return name.focus();
+    if(days.validity.badInput||(raw&&!(d>=1&&d<=730)))return days.focus();
+    let r=state.routines.find(r=>r.name.trim()===t);
+    if(!r){r={id:uid(),name:t,days:raw?d:14,last:null};if(!raw)r.always=true;state.routines.push(r)}
+    onPick(r);confirmId=null;commit();
+  };
+  name.onkeydown=days.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go()};
+  return el('div',{style:'margin-top:8px'},name,el('div',{className:'row',style:'margin-top:6px'},days,btn(label,go,className)));
+}
+const linked=r=>({...mkStep(r.name),rid:r.id});
+function adder(placeholder,label,onAdd,className){
+  const input=el('input',{placeholder,'aria-label':placeholder});
+  const go=()=>{const t=input.value.trim();if(!t)return input.focus();onAdd(t);commit()};
+  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go()};
+  return el('div',{className:'row',style:'margin-top:8px'},input,btn(label,go,className));
+}
+function editCourse(c){
+  const ci=state.courses.indexOf(c);
+  return [el('div',{className:'card'+hl(c.id)},el('label',{},'루틴 이름',el('input',{value:c.name,onchange:e=>{const v=e.target.value.trim();if(v)c.name=v;else e.target.value=c.name;save()}})),
+      el('div',{className:'tools'},mover('↑ 목록 위로',state.courses,ci,-1),mover('↓ 목록 아래로',state.courses,ci,1),
+        btn('복제',()=>{const n=JSON.parse(JSON.stringify(c));n.id=uid();n.name=c.name+' 복사';n.last=null;n.next=null;delete n.manual;delete n.archived;delete n.nextSeq;uncheck(n);n.steps.forEach(s=>{s.id=uid();s.subs.forEach(x=>x.id=uid())});state.courses.splice(ci+1,0,n);courseId=n.id;commit()}),
+        twice('c'+c.id,'루틴 삭제','한 번 더 누르면 삭제',()=>{state.courses.splice(ci,1);courseId=null;inCourse=false;editing=false;commit()}))),
+    el('div',{className:'card'},cycleSetting(c),daysOf(c)>0&&el('label',{style:'margin-top:8px'},'루틴 마지막 실행일',el('input',{type:'date',max:today(),value:c.last||'',onchange:e=>{const v=e.target.value;if(v&&(!isDay(v)||v>today())){e.target.value=c.last||'';return}setLast(c,v||null);commit()}}))),
+    el('h2',{},'단계 (↑↓ 순서 변경, 수정을 누르면 펼쳐짐)'),
+    ...c.steps.map((s,i)=>stepCard(c,s,i)),
+    addStep?el('div',{className:'card'},el('div',{className:'row'},el('strong',{className:'grow'},'단계 추가'),btn('닫기',()=>{addStep=false;render()})),
+      cyclePicker(c,'+ 있는 주기 항목을 단계로','주기 항목 단계 넣기',r=>c.steps.push(linked(r))),
+      newItem('새 단계 이름 (예: 드라잉)','새로 만들어 추가',r=>c.steps.push(linked(r)),'pri')):btn('+ 단계 추가',()=>{addStep=true;render()},'soft big'),
+    el('div',{className:'sticky'},btn('편집 끝내기',()=>{moved=null;editing=false;openStep=null;addStep=false;confirmId=null;render();scrollTo(0,0)},'pri'))];
+}
+function stepCard(c,s,i){
+  const open=openStep===s.id,r=s.rid&&routine(s.rid);
+  const toggle=btn(open?'접기':'수정',()=>{openStep=open?null:s.id;confirmId=null;render()},'soft');
+  toggle.setAttribute('aria-expanded',open);toggle.setAttribute('aria-label',(i+1)+'단계 '+(open?'접기':'수정'));
+  return el('div',{className:'card'+hl(s.id)},
+    el('div',{className:'row stephead'},el('b',{},String(i+1)),
+      el('div',{className:'grow'},el('div',{},s.text),el('div',{className:'muted'},(r?'🔁 '+every(r):'')+(s.subs.length?' · 세부 '+s.subs.length:''))),
+      !open&&el('div',{className:'tools'},arrows(c.steps,i)),toggle),
+    open&&el('div',{style:'margin-top:12px'},
+      itemEditor(c,s,c.steps,i,String(i+1)),
+      el('div',{className:'subs'},
+        s.subs.map((x,j)=>el('div',{className:'sub'+hl(x.id)},itemEditor(c,x,s.subs,j,(i+1)+'-'+(j+1)))),
+        cyclePicker(c,'+ 있는 주기 항목을 세부항목으로',(i+1)+'번에 주기 세부항목 넣기',r=>{s.subs.push({id:uid(),text:r.name,done:false,pids:[],rid:r.id});s.done=false}),
+        newItem((i+1)+'번 새 세부항목 이름','추가',r=>{s.subs.push({id:uid(),text:r.name,done:false,pids:[],rid:r.id});s.done=false}))));
+}
+
+const LEVELS=['다 씀','부족','보통','충분'];
+const CATS=['카샴푸·프리워시','휠·타이어','철분·유막','왁스·코팅','유리','실내','타월·도구','기타'];
+const options=(list,cur,val=(x)=>x)=>list.map((x,i)=>el('option',{value:val(x,i),selected:String(val(x,i))===String(cur)},x));
+/* 희석비·직분사 입력. 다시 그리지 않고 v 값만 갱신 */
+function useFields(v,key){
+  const ratio=el('input',{value:v.ratio,placeholder:'예: 1:500 또는 1:300~500',oninput:e=>{v.ratio=e.target.value;e.target.setCustomValidity('')}});
+  const wrap=el('label',{},'희석 비율',ratio);wrap.hidden=!v.dil;
+  const radio=(text,val)=>el('label',{className:'step'},el('input',{type:'radio',name:'dil-'+key,checked:v.dil===val,onchange:()=>{v.dil=val;wrap.hidden=!val;if(val)ratio.focus()}}),el('span',{},text));
+  const direct=el('label',{className:'step'},el('input',{type:'checkbox',checked:v.direct,onchange:e=>v.direct=e.target.checked}),el('span',{},'직분사 가능'));
+  const node=el('div',{},el('label',{},'희석비'),el('div',{className:'checks'},radio('없음',false),radio('있음',true)),wrap,el('div',{className:'checks'},direct));
+  const read=()=>{
+    const r=v.ratio.trim();
+    if(v.dil&&!r){ratio.placeholder='비율을 입력해 주세요 (예: 1:500)';ratio.focus();return null}
+    return {dil:v.dil,ratio:v.dil?r:'',direct:v.direct};
+  };
+  return {node,read};
+}
+function productCard(p,i){
+  const level=el('select',{'aria-label':p.name+' 남은 양',onchange:e=>{p.level=+e.target.value;commit()}},options(LEVELS,p.level,(x,i)=>i));
+  if(productId!==p.id)return el('div',{className:'card'+hl(p.id)},
+    el('div',{className:'row'},el('div',{className:'grow'},el('strong',{},p.name),el('div',{className:'muted'},p.cat)),el('div',{style:'width:96px',className:p.level<=1?'bad':''},level)),
+    el('div',{className:'level'+(p.level<=1?' low':'')},el('i',{style:'width:'+[4,33,66,100][p.level]+'%'})),
+    el('div',{},el('span',{className:'tag'},p.dil?'희석 '+p.ratio:'희석 없음'),el('span',{className:'tag'},p.direct?'직분사 가능':'직분사 불가')),
+    p.memo&&el('div',{className:'muted',style:'white-space:pre-wrap;margin-top:4px'},p.memo),
+    el('div',{className:'tools'},btn('수정',()=>{productId=p.id;edits=null;confirmId=null;render()}),filter==='전체'&&arrows(state.products,i)));
+  if(!edits)edits={name:p.name,cat:p.cat,memo:p.memo,dil:p.dil,ratio:p.ratio,direct:p.direct};
+  const v=edits,f=useFields(v,p.id);
+  const n=el('input',{value:v.name,oninput:e=>v.name=e.target.value}),cat=el('select',{onchange:e=>v.cat=e.target.value},options(CATS,v.cat)),memo=el('textarea',{value:v.memo,oninput:e=>v.memo=e.target.value});
+  return el('div',{className:'card'},el('label',{},'용품 이름',n),el('label',{},'분류',cat),f.node,el('label',{},'메모 (사용법, 구매처 등)',memo),
+    el('div',{className:'tools'},btn('저장',()=>{if(!v.name.trim())return n.focus();const u=f.read();if(!u)return;Object.assign(p,u,{name:v.name.trim(),cat:v.cat,memo:v.memo.trim()});productId=null;edits=null;commit()},'pri'),
+      btn('취소',()=>{productId=null;edits=null;confirmId=null;render()}),
+      twice('p'+p.id,'삭제','한 번 더 누르면 삭제',()=>{state.products=state.products.filter(x=>x!==p);const drop=x=>x.pids=x.pids.filter(id=>id!==p.id);state.courses.forEach(c=>c.steps.forEach(s=>{drop(s);s.subs.forEach(drop)}));productId=null;edits=null;commit()})));
+}
+const blank=cat=>({name:'',cat,memo:'',dil:false,ratio:'',direct:false});
+let draft=blank('카샴푸·프리워시'),edits=null;
+function items(){
+  const n=el('input',{placeholder:'예: 카샴푸 제품명',value:draft.name,oninput:e=>draft.name=e.target.value});
+  const cat=el('select',{onchange:e=>draft.cat=e.target.value},options(CATS,draft.cat));
+  const memo=el('textarea',{placeholder:'사용법, 구매처 등',value:draft.memo,oninput:e=>draft.memo=e.target.value});
+  const f=useFields(draft,'new');
+  const form=el('div',{className:'card'},el('label',{},'용품 이름',n),el('label',{},'분류',cat),f.node,el('label',{},'메모',memo),
+    el('div',{className:'tools'},btn('용품 등록',()=>{if(!draft.name.trim())return n.focus();const u=f.read();if(!u)return;state.products.push({id:uid(),name:draft.name.trim(),cat:draft.cat,memo:draft.memo.trim(),level:3,...u});draft=blank(draft.cat);filter='전체';query='';addProduct=false;commit()},'pri'),btn('닫기',()=>{addProduct=false;render()})));
+  const have=CATS.filter(c=>state.products.some(p=>p.cat===c));
+  if(!['전체','부족',...have].includes(filter))filter='전체';
+  const chips=['전체','부족',...have].map(x=>{const b=btn(x==='부족'?'부족·다 씀':x,()=>{filter=x;productId=null;edits=null;render()});b.setAttribute('aria-pressed',x===filter);return b});
+  const shown=state.products.map((p,i)=>[p,i]).filter(([p])=>filter==='전체'||(filter==='부족'?p.level<=1:p.cat===filter));
+  const cards=shown.map(([p,i])=>{const w=el('div',{},productCard(p,i));w.dataset.q=[p.name,p.cat,p.memo].join(' ').toLowerCase();return w});
+  const grid=el('div',{className:'cols'},cards),none=el('div',{className:'card muted'},'검색 결과가 없습니다.');
+  const sift=()=>{const q=query.trim().toLowerCase();let n=0;for(const w of cards){w.hidden=!!q&&!w.dataset.q.includes(q);if(!w.hidden)n++}grid.className='cols'+(q?' searching':'');none.hidden=!cards.length||n>0};
+  const search=el('input',{type:'search',placeholder:'용품 이름·분류·메모 검색','aria-label':'용품 검색',value:query,oninput:e=>{query=e.target.value;sift()}});
+  sift();
+  return [el('div',{className:'row',style:'margin-top:14px'},search,btn('+ 용품 추가',()=>{addProduct=!addProduct;render()},'pri')),
+    addProduct&&el('div',{style:'margin-top:10px'},form),
+    el('div',{className:'chips'},chips),el('div',{className:'muted',style:'margin-bottom:8px'},'내 용품 '+state.products.length+'개'),
+    shown.length?[grid,none]:el('div',{className:'card muted'},state.products.length?'해당하는 용품이 없습니다.':'아직 등록한 용품이 없습니다.')];
+}
+function planned(){
+  const map={},end=add(today(),400);
+  for(const r of [...state.courses,...state.routines]){const every=daysOf(r);if(!(every>0))continue;let d=due(r),first=true;if(d<today())d=today();for(;d<=end;d=add(d,every)){if(d!==r.last){(map[d]=map[d]||[]).push({r,first});first=false}}}
+  return map;
+}
+function openPanel(key,mode){panel=panel&&panel.key===key&&panel.mode===mode?null:{key,mode};form=null;confirmId=null;render()}
+function goDay(d){calView='cal';sel=d;month=d.slice(0,7);panel=null;form=null;confirmId=null}
+function donePanel(key,action){
+  if(!panel||panel.key!==key||panel.mode!=='done')return null;
+  if(!panel.date)panel.date=sel<today()?sel:today();
+  const date=el('input',{type:'date',max:today(),value:panel.date,onchange:e=>panel.date=e.target.value});
+  return el('div',{className:'sub'},el('label',{},'실제로 한 날짜',date),el('div',{className:'tools'},
+    btn('이 날짜로 완료',()=>{const d=date.value;if(!isDay(d)||d>today())return date.focus();panel=null;action(d)},'pri')));
+}
+function delayPanel(key,from,action){
+  if(!panel||panel.key!==key||panel.mode!=='delay')return null;
+  const base=from>today()?from:today();
+  if(!panel.date)panel.date=add(base,1);
+  const date=el('input',{type:'date',min:today(),value:panel.date,onchange:e=>panel.date=e.target.value});
+  const go=d=>{panel=null;action(d);goDay(d);commit()};
+  return el('div',{className:'sub'},el('div',{className:'tools'},[[1,'하루 뒤'],[3,'3일 뒤'],[7,'일주일 뒤']].map(([n,t])=>btn(t,()=>go(add(base,n))))),
+    el('label',{style:'margin-top:8px'},'날짜 직접 선택',date),el('div',{className:'tools'},btn('이 날짜로 미루기',()=>{const d=date.value;if(!isDay(d)||d<today())return date.focus();go(d)},'pri')));
+}
+function eventForm(){
+  const v=form,old=v.id&&state.events.find(e=>e.id===v.id);
+  const opt=(value,text)=>el('option',{value,selected:v.what===value},text);
+  const title=el('input',{value:v.title,placeholder:'예: 셀프세차장 방문',oninput:e=>v.title=e.target.value});
+  const titleBox=el('label',{},'일정 이름',title);titleBox.hidden=v.what!=='text';
+  const what=el('select',{onchange:e=>{v.what=e.target.value;titleBox.hidden=v.what!=='text'}},
+    opt('text','직접 입력'),
+    el('optgroup',{label:'커스텀 루틴'},state.courses.map(c=>opt('course:'+c.id,c.name))),
+    el('optgroup',{label:'주기 항목'},state.routines.map(r=>opt('routine:'+r.id,r.name))));
+  const date=el('input',{type:'date',value:v.date,onchange:e=>v.date=e.target.value});
+  const memo=el('textarea',{value:v.memo,placeholder:'장소, 준비물 등',oninput:e=>v.memo=e.target.value});
+  return el('div',{className:'card'},el('strong',{},old?'일정 수정':'일정 등록'),el('label',{},'할 일',what),titleBox,el('label',{},'날짜',date),el('label',{},'메모',memo),
+    el('div',{className:'tools'},btn(old?'저장':'등록',()=>{
+      const [kind,ref]=v.what.split(':');
+      const found=kind==='course'?state.courses.find(c=>c.id===ref):kind==='routine'?state.routines.find(r=>r.id===ref):null;
+      const name=kind==='text'?v.title.trim():found?found.name:old&&old.title;
+      if(!name)return title.focus();
+      if(!isDay(v.date))return date.focus();
+      const data={kind,ref:ref||null,title:name,date:v.date,memo:v.memo.trim()};
+      if(old)Object.assign(old,data);else state.events.push({id:uid(),done:false,...data});
+      goDay(v.date);commit();
+    },'pri'),btn('닫기',()=>{form=null;render()})));
+}
+const startForm=e=>{form=e?{id:e.id,what:e.kind==='text'?'text':e.kind+':'+e.ref,title:e.kind==='text'?e.title:'',date:e.date,memo:e.memo}:{what:'text',title:'',date:sel,memo:''};panel=null;confirmId=null;render()};
+function eventCard(e){
+  if(form&&form.id===e.id)return eventForm();
+  const key='e'+e.id,missed=!e.done&&e.date<today();
+  const c=e.kind==='course'&&state.courses.find(x=>x.id===e.ref);
+  return el('div',{className:'card'},
+    el('div',{},e.title),
+    el('div',{className:'muted '+(e.done?'ok':missed?'bad':'')},(e.kind==='course'?'커스텀 루틴':e.kind==='routine'?'주기 항목':'직접 등록')+' · '+(e.done?'✓ 완료함':missed?'못한 일정':'예정')),
+    e.memo&&el('div',{className:'muted',style:'white-space:pre-wrap'},e.memo),
+    el('div',{className:'tools'},
+      !e.done&&btn('완료 체크',()=>openPanel(key,'done'),'pri'),
+      !e.done&&btn('미루기',()=>openPanel(key,'delay')),
+      !e.done&&c&&btn('루틴 열기',()=>openCourse(c)),
+      btn('수정',()=>startForm(e)),
+      twice(key,'삭제','한 번 더 누르면 삭제',()=>{state.events=state.events.filter(x=>x!==e);panel=null;commit()})),
+    donePanel(key,d=>{goDay(d);completeEvent(e,d)}),
+    delayPanel(key,e.date,d=>e.date=d));
+}
+function planCard({r,first}){
+  const key='r'+r.id;
+  const course=isCourse(r),title=(course?'루틴 · ':'')+r.name;
+  if(!first)return el('div',{className:'card'},el('div',{},title),el('div',{className:'muted'},'이후 예상 일정 · 앞 일정에 따라 바뀝니다'));
+  const n=left(r);
+  return el('div',{className:'card'},el('div',{},title),
+    el('div',{className:'muted '+(n<0?'bad':'')},n<0?(-n)+'일 지난 일정':r.next?'미룬 일정':'예정 · '+daysOf(r)+'일마다'),
+    el('div',{className:'tools'},btn('완료 체크',()=>openPanel(key,'done'),'pri'),btn('미루기',()=>openPanel(key,'delay')),
+      twice(key,'이번 일정 삭제','한 번 더 누르면 삭제',()=>{setNext(r,add(sel,daysOf(r)));panel=null;commit()}),
+      course&&btn('루틴 열기',()=>openCourse(r)),
+      r.next&&btn('미룸 취소',()=>{setNext(r,null);panel=null;commit()})),
+    donePanel(key,d=>{goDay(d);if(course){logCourse(r,d,waiting(r,d));commit()}else complete(r,d)}),
+    delayPanel(key,sel,d=>setNext(r,d)));
+}
+const ago=d=>{const n=num(today())-num(d);return n===0?'오늘':n===1?'어제':n+'일 전'};
+const kindOf=l=>l.cid||(!l.rid&&l.eids)?'세차':'주기 항목';
+function histCard(l){
+  const parts=state.log.filter(x=>x.group===l.id);
+  const memo=state.events.filter(e=>(l.eids||[]).includes(e.id)&&e.memo).map(e=>e.memo).join('\n');
+  const line=(label,text)=>el('div',{className:'muted',style:'margin-top:4px'},label+' · '+text);
+  return el('div',{className:'card'},
+    el('div',{className:'row'},el('strong',{className:'grow'},l.name.replace(/^세차: /,'')),el('span',{className:'tag'},l.cid?'커스텀 루틴':l.rid?'주기 항목':'직접 일정')),
+    el('div',{className:'muted'},fmt(l.date)+' · '+ago(l.date)),
+    l.steps&&l.steps.length>0&&line('한 단계',l.steps.join(' → ')),
+    parts.length>0&&line('함께 완료',parts.map(x=>x.name).join(', ')),
+    memo&&el('div',{className:'muted',style:'white-space:pre-wrap;margin-top:4px'},'메모 · '+memo),
+    el('div',{className:'tools'},btn('달력에서 보기',()=>{calView='cal';goDay(l.date);render();scrollTo(0,0)}),
+      twice('h'+l.id,'기록 삭제','한 번 더 누르면 삭제',()=>undo(l))));
+}
+function history(){
+  const top=state.log.filter(l=>!l.group).sort((a,b)=>b.date.localeCompare(a.date));
+  const washes=top.filter(l=>kindOf(l)==='세차'),month0=today().slice(0,7);
+  const list=histFilter==='전체'?top:top.filter(l=>kindOf(l)===histFilter);
+  const chips=['전체','세차','주기 항목'].map(f=>{const b=btn(f,()=>{histFilter=f;histCount=30;confirmId=null;render()});b.setAttribute('aria-pressed',f===histFilter);return b});
+  const out=[el('div',{className:'card'},el('div',{},'이번 달 세차 '+washes.filter(l=>l.date.startsWith(month0)).length+'회 · 누적 '+washes.length+'회'),
+      el('div',{className:'muted'},washes.length?'마지막 세차 '+fmt(washes[0].date)+' ('+ago(washes[0].date)+')':'아직 세차 기록이 없습니다.')),
+    el('div',{className:'chips'},chips)];
+  let last='';
+  for(const l of list.slice(0,histCount)){
+    const k=l.date.slice(0,7);
+    if(k!==last){last=k;const [y,m]=k.split('-').map(Number);out.push(el('h2',{},y+'년 '+m+'월 · '+list.filter(x=>x.date.startsWith(k)).length+'건'))}
+    out.push(histCard(l));
+  }
+  if(!list.length)out.push(el('div',{className:'card muted'},'해당하는 기록이 없습니다.'));
+  if(list.length>histCount)out.push(el('div',{className:'tools'},btn('이전 기록 더 보기',()=>{histCount+=30;render()})));
+  return out;
+}
+function calendarTab(){
+  const list=calView==='list';
+  const toggle=el('div',{className:'end'},btn(list?'📅 달력':'📋 기록 목록',()=>{calView=list?'cal':'list';panel=null;form=null;confirmId=null;render()},'soft'),
+    list&&btn('+ 일정',()=>{goDay(today());startForm()},'pri'));
+  return [toggle,...(list?history():calendar())];
+}
+function calendar(){
+  const [y,m]=month.split('-').map(Number),plan=planned();
+  const turn=n=>{const d=new Date(y,m-1+n,1),k=iso(d).slice(0,7);goDay(k===today().slice(0,7)?today():k+'-01');render()};
+  const cells=[...'일월화수목금토'].map(w=>el('div',{className:'muted'},w));
+  for(let i=0;i<new Date(y,m-1,1).getDay();i++)cells.push(el('div'));
+  for(let i=1;i<=new Date(y,m,0).getDate();i++){
+    const d=month+'-'+pad(i),did=state.log.some(l=>l.date===d),open=state.events.filter(e=>!e.done&&e.date===d);
+    const b=btn('',()=>{goDay(d);render()},(d===today()?'today ':'')+(d===sel?'sel':''));
+    b.setAttribute('aria-label',fmt(d));
+    b.append(el('span',{},String(i)),el('span',{className:'dots'},open.length>0&&el('span',{className:'dot '+(d<today()?'m':'e')}),plan[d]&&el('span',{className:'dot p'}),did&&el('span',{className:'dot d'})));
+    cells.push(b);
+  }
+  const logs=state.log.filter(l=>l.date===sel).sort((a,b)=>(b.cid?1:0)-(a.cid?1:0)),p=plan[sel]||[],ev=state.events.filter(e=>e.date===sel);
+  const missed=state.events.filter(e=>!e.done&&e.date<today()&&e.date!==sel).sort((a,b)=>a.date.localeCompare(b.date));
+  const adding=form&&!form.id;
+  const picker=sel<=today()&&el('div',{className:'card'},el('div',{className:'muted'},'일정 없이 이 날짜에 한 주기 항목 바로 기록'),
+    el('div',{className:'tools'},state.routines.filter(r=>!logs.some(l=>l.rid===r.id)).map(r=>btn('+ '+r.name,()=>complete(r,sel)))));
+  const dot=(c,t)=>el('span',{style:'margin-right:10px;white-space:nowrap'},el('span',{className:'dot '+c,style:'display:inline-block;margin-right:4px'}),t);
+  return [el('div',{className:'row',style:'margin:16px 0 8px'},btn('‹',()=>turn(-1)),el('strong',{className:'grow',style:'text-align:center'},y+'년 '+m+'월'),btn('›',()=>turn(1)),btn('오늘',()=>{goDay(today());render()},sel===today()?'':'pri')),
+    el('div',{className:'cal'},cells),
+    el('div',{className:'muted',style:'margin-top:6px'},dot('e','등록 일정'),dot('m','못한 일정'),dot('p','주기 예정'),dot('d','완료')),
+    el('h2',{},fmt(sel)),
+    adding?eventForm():el('div',{className:'tools',style:'margin:0 0 8px'},btn('+ 이 날짜에 일정 등록',()=>startForm(),'pri')),
+    ...ev.map(eventCard),
+    ...p.map(planCard),
+    ...logs.map(l=>el('div',{className:'card row'},el('div',{className:'grow'},'✓ '+l.name),btn('완료 취소',()=>undo(l),'del'))),
+    !logs.length&&!p.length&&!ev.length&&el('div',{className:'card muted'},'일정이나 기록이 없습니다.'),
+    missed.length>0&&el('h2',{},'못한 일정 '+missed.length),
+    ...missed.map(e=>el('div',{className:'card row'},el('div',{className:'grow'},el('div',{},e.title),el('div',{className:'muted bad'},fmt(e.date))),btn('처리하기',()=>{goDay(e.date);render()}))),
+    picker];
+}
+function edit(){
+  const cycled=state.courses.map(c=>el('div',{className:'card row'},el('div',{className:'grow'},el('div',{},c.name),el('div',{className:'muted'},cycleText(c))),btn('편집',()=>{openCourse(c);editing=true;render()})));
+  const out=[el('h2',{},'커스텀 루틴 주기 (자동)'),...cycled,el('h2',{},'주기 관리 항목')];
+  for(const r of state.routines){
+    const uses=state.courses.filter(c=>allItems(c).some(x=>x.rid===r.id)).length;
+    const del=twice('r'+r.id,'삭제','한 번 더 누르면 삭제',()=>{state.routines=state.routines.filter(x=>x!==r);commit()});
+    del.disabled=uses>0;
+    out.push(el('div',{className:'card'+hl(r.id)},
+      el('label',{},'이름',el('input',{value:r.name,onchange:e=>{const v=e.target.value.trim();if(v)r.name=v;else e.target.value=r.name;save()}})),
+      el('label',{className:'step',style:'margin-top:8px'},el('input',{type:'checkbox',checked:!!r.always,onchange:e=>{if(e.target.checked)r.always=true;else delete r.always;setNext(r,null);confirmId=null;commit()}}),el('span',{},'상시 (주기 없음)')),
+      r.always?el('div',{className:'muted',style:'margin-top:6px'},seen(r)?'마지막 실행 '+fmt(seen(r)):'기록 없음'):el('div',{className:'grid2'},
+        el('label',{},'주기(일)',el('input',{type:'number',min:1,max:730,value:r.days,onchange:e=>{const v=Math.round(+e.target.value);if(v>=1&&v<=730&&v!==r.days){r.days=v;setNext(r,null)}e.target.value=r.days;save()}})),
+        el('label',{},'마지막 실행일',el('input',{type:'date',max:today(),value:r.last||'',onchange:e=>{const v=e.target.value;if(v&&(!isDay(v)||v>today())){e.target.value=r.last||'';return}setLast(r,v||null);save()}}))),
+      uses>0&&el('div',{className:'muted',style:'margin-top:6px'},'루틴 '+uses+'곳에서 사용 중 (루틴에서 빼면 삭제할 수 있습니다)'),
+      el('div',{className:'tools'},arrows(state.routines,state.routines.indexOf(r)),del)));
+  }
+  const rn=el('input',{placeholder:'새 항목 이름'}),rd=el('input',{type:'number',min:1,max:730,placeholder:'비우면 상시'});
+  out.push(el('div',{className:'card'},el('label',{},'추가할 항목',rn),el('div',{className:'grid2'},el('label',{},'주기(일) · 비우면 상시',rd)),
+    btn('항목 추가',()=>{const n=rn.value.trim(),raw=rd.value.trim(),d=Math.round(+raw);if(!n)return rn.focus();if(rd.validity.badInput||(raw&&!(d>=1&&d<=730)))return rd.focus();const r={id:uid(),name:n,days:raw?d:14,last:null};if(!raw)r.always=true;state.routines.push(r);commit()},'pri')));
+  return out;
+}
+function stats(){
+  const washes=washLogs(),dates=[...new Set(washes.map(l=>l.date))].sort(),now=today().slice(0,7),[y,m]=now.split('-').map(Number);
+  const avg=dates.length>1?Math.round((num(dates[dates.length-1])-num(dates[0]))/(dates.length-1))+'일':'-';
+  const box=(k,v)=>el('div',{className:'card'},el('div',{className:'muted'},k),el('b',{},v));
+  const months=Array.from({length:6},(_,i)=>{const k=iso(new Date(y,m-6+i,1)).slice(0,7);return {k,n:washes.filter(l=>l.date.startsWith(k)).length}});
+  const max=Math.max(1,...months.map(x=>x.n));
+  const count=new Map();for(const l of state.log)if(l.rid)count.set(l.rid,(count.get(l.rid)||0)+1);
+  const top=[...count].map(([id,n])=>[routine(id),n]).filter(([r])=>r).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  return [el('h2',{},'간단한 통계'),
+    el('div',{className:'stats'},box('총 세차',washes.length+'회'),box('이번 달',months[5].n+'회'),box('마지막 세차',dates.length?daysAgo(dates[dates.length-1]):'-'),box('평균 간격',avg)),
+    el('h2',{},'월별 세차 횟수'),
+    el('div',{className:'card months'},months.map(x=>el('div',{},el('span',{},x.n+'회'),el('i',{style:'height:'+(x.n/max*70)+'%'}),el('span',{},+x.k.slice(5)+'월')))),
+    el('h2',{},'자주 한 주기 항목'),
+    top.length?el('div',{className:'card'},top.map(([r,n])=>el('div',{className:'row'},el('span',{className:'grow'},r.name),el('b',{},n+'회')))):el('div',{className:'card muted'},'아직 기록이 없습니다.'),
+    el('div',{className:'muted'},'앱에 보관 중인 기록(최대 600건)을 기준으로 합니다.')];
+}
+function more(){
+  if(sub==='edit')return [back('더보기',()=>{sub=null}),...edit()];
+  if(sub==='stats')return [back('더보기',()=>{sub=null}),...stats()];
+  const menu=(icon,title,text,go,id)=>{const b=btn('',go,'menu');if(id)b.id=id;b.append(el('span',{style:'font-size:22px'},icon),el('span',{className:'grow'},el('strong',{},title),el('span',{className:'muted'},text)),el('span',{className:'muted'},'›'));return b};
+  const open=k=>()=>{sub=k;confirmId=null;render();scrollTo(0,0)};
+  return [el('div',{style:'margin-top:14px'},
+    menu('🔁','주기 항목 관리','항목 '+state.routines.length+'개 · 주기, 상시, 마지막 실행일',open('edit')),
+    menu('📊','통계','세차 횟수, 평균 간격, 월별 현황',open('stats')),
+    menu('💾','백업·복원','파일로 저장하고 다시 가져오기',openData,'databtn')),
+    el('h2',{},'설정'),
+    el('div',{className:'card'},el('strong',{},'🌙 화면 모드'),
+      el('div',{className:'chips',role:'group','aria-label':'화면 모드'},Object.entries(THEMES).map(([k,t])=>{const b=btn(t,()=>{setTheme(k);render()},theme===k?'pri':'');b.setAttribute('aria-pressed',theme===k);return b})),
+      el('div',{className:'muted'},'자동은 기기나 Claude의 화면 설정을 따릅니다. 이 선택은 이 기기에만 저장됩니다.'))];
+}
+const ICONS={home:'<path d="M3 11 12 4l9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>',
+  cal:'<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/>',
+  course:'<path d="m4 7 2 2 3-4M4 17l2 2 3-4M13 7h7M13 17h7"/>',
+  items:'<path d="M10 3h4v4l3 3v10a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V10l3-3zM7 14h10"/>',
+  more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'};
+const tabs={home:['홈',home],cal:['기록',calendarTab],course:['루틴',courses],items:['용품',items],more:['더보기',more]};
+function navButton([k,[t]]){
+  const b=btn('',()=>{moved=null;tab=k;confirmId=null;editing=false;productId=null;edits=null;panel=null;form=null;filter='전체';calView='list';inCourse=false;openStep=null;addStep=false;addProduct=false;query='';sub=null;showAll=false;render();scrollTo(0,0)});
+  const i=el('b',{'aria-hidden':'true'});i.innerHTML='<svg viewBox="0 0 24 24">'+ICONS[k]+'</svg>';
+  b.append(i,t);b.setAttribute('aria-current',tab===k||(k==='more'&&tab==='data'));return b;
+}
+function render(){
+  $('#nav').replaceChildren(...(locked?[]:Object.entries(tabs).map(navButton)));
+  $('#title').textContent=locked||tab==='home'?'세차 루틴':tab==='data'?'백업·복원':tabs[tab][0];
+  renderBanner();
+  const screen=locked?lockedScreen:tab==='data'?()=>[back('더보기',()=>{tab='more';sub=null}),...dataScreen()]:tabs[tab]&&tabs[tab][1];
+  $('#view').replaceChildren(...(ready?screen().flat(2).filter(Boolean):[]));
+}
+init();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>
